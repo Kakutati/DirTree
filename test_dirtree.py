@@ -3,7 +3,7 @@ import struct
 import tempfile
 
 import _fastindex
-from dirtree import Index, existing, human, scan
+from dirtree import Index, drop_action, existing, human, scan
 
 CLOSE, CREATE, DELETE, RENAME = 0x80000000, 0x100, 0x200, 0x1000 | 0x2000
 
@@ -90,6 +90,14 @@ def test():
     assert len(big) == 150_100 and big.path(big.search([("g400000", 0)], 1)[1][0]) == "D:\\f1\\g400000"
 
     assert human(1536) == "1.5 KB"
+
+    # 끌어다 놓기 규칙: 같은 드라이브 이동 / 다른 드라이브 복사 / Ctrl 복사 / Shift 이동 / 못 놓는 곳
+    f = [r"C:\a\x.txt", r"C:\a\sub"]
+    assert drop_action(f, r"C:\b") is True and drop_action(f, "D:\\") is False
+    assert drop_action(f, r"C:\b", ctrl=True) is False and drop_action(f, "D:\\", shift=True) is True
+    assert drop_action(f, r"C:\a") is None and drop_action(f, r"c:\A", ctrl=True) is False  # 같은 폴더: 복사만
+    assert drop_action(f, r"C:\a\sub") is None and drop_action(f, r"C:\a\sub\deep", ctrl=True) is None
+    assert drop_action([r"C:\a\sub"], r"C:\a\subway") is True and drop_action(["C:\\"], r"C:\x") is None
     print("ok")
 
 
